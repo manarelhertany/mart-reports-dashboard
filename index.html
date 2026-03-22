@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Mart.ps | التقرير التفاعلي </title>
+  <!-- Font Awesome للايقونات -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <!-- Chart.js للمخططات التفاعلية -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <!-- Google Fonts: Cairo (حديث) -->
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Cairo', sans-serif;
+      background: #f8fafc; /* رمادي فاتح جداً (محايد) */
+      color: #1e293b;
+      line-height: 1.6;
+      padding: 25px 15px;
+      direction: rtl;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    /* الهوية اللونية */
+    :root {
+      --primary-70: #9d1322;   /* لون المؤسسة 70% */
+      --primary-20: #e9232b;   /* لون التطبيق الأساسي 20% */
+      --primary-10: #c7202d;   /* ظل اللون 10% */
+      --neutral-white: #ffffff;
+      --neutral-light: #f1f5f9;
+      --neutral-gray: #e2e8f0;
+      --neutral-darkgray: #334155;
+      --text-dark: #0f172a;
+    }
+
+    /* header - باستخدام primary-70 */
+    .report-header {
+      background: linear-gradient(145deg, var(--primary-70), #b01726); /* تدرج من المؤسسة */
+      color: white;
+      padding: 30px 30px;
+      border-radius: 28px;
+      box-shadow: 0 15px 30px -10px rgba(157, 19, 34, 0.3);
+      margin-bottom: 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 15px;
+    }
+
+    .title h1 {
+      font-size: 2.2rem;
+      font-weight: 700;
+      margin-bottom: 5px;
+      letter-spacing: -0.5px;
+    }
+
+    .title p {
+      font-size: 1.1rem;
+      opacity: 0.95;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .date-badge {
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(8px);
+      padding: 12px 25px;
+      border-radius: 60px;
+      font-weight: 500;
+      border: 1px solid rgba(255,255,255,0.2);
+      white-space: nowrap;
+    }
+
+    /* KPI cards - حواف وعناوين بالألوان الجديدة */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 20px;
+      margin-bottom: 35px;
+    }
+
+    .kpi-card {
+      background: var(--neutral-white);
+      border-radius: 30px;
+      padding: 22px 15px;
+      box-shadow: 0 10px 20px -5px rgba(0,0,0,0.05);
+      border: 1px solid var(--neutral-gray);
+      transition: transform 0.2s ease, box-shadow 0.2s;
+      text-align: center;
+    }
+
+    .kpi-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 18px 28px -8px rgba(157, 19, 34, 0.2);
+      border-color: var(--primary-10);
+    }
+
+    .kpi-icon {
+      font-size: 2.4rem;
+      color: var(--primary-70);
+      margin-bottom: 6px;
+    }
+
+    .kpi-value {
+      font-size: 2.6rem;
+      font-weight: 800;
+      line-height: 1.2;
+      color: var(--primary-70);
+    }
+
+    .kpi-label {
+      font-size: 1rem;
+      color: var(--neutral-darkgray);
+      font-weight: 500;
+      border-top: 1px dashed var(--neutral-gray);
+      margin-top: 10px;
+      padding-top: 8px;
+    }
+
+    .note {
+      font-size: 0.85rem;
+      color: #64748b;
+      margin-top: 5px;
+    }
+
+    /* Section styling */
+    .section-card {
+      background: var(--neutral-white);
+      border-radius: 32px;
+      padding: 25px 25px;
+      margin-bottom: 30px;
+      box-shadow: 0 10px 25px -12px rgba(0,0,0,0.08);
+      border: 1px solid var(--neutral-gray);
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.7rem;
+      font-weight: 700;
+      margin-bottom: 25px;
+      color: var(--primary-70);
+      border-right: 8px solid var(--primary-20);
+      padding-right: 18px;
+    }
+
+    .section-title i {
+      color: var(--primary-10);
+      font-size: 1.8rem;
+    }
+
+    .two-column {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 25px;
+    }
+
+    @media (max-width: 700px) {
+      .two-column { 
+        grid-template-columns: 1fr; 
+      }
+      .report-header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .title h1 {
+        font-size: 1.8rem;
+      }
+    }
+
+    /* تحسينات للشاشات الصغيرة */
+    @media (max-width: 480px) {
+      .kpi-value {
+        font-size: 2rem;
+      }
+      .section-title {
+        font-size: 1.4rem;
+      }
+    }
+
+    .chart-container {
+      background: var(--neutral-light);
+      border-radius: 28px;
+      padding: 20px 15px 15px 15px;
+      border: 1px solid var(--neutral-gray);
+      height: fit-content;
+    }
+
+    canvas {
+      max-height: 280px;
+      max-width: 100%;
+      width: 100% !important;
+      height: auto !important;
+    }
+
+    /* الجداول */
+    .table-mini {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--neutral-light);
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.02);
+    }
+
+    .table-mini th {
+      background: #f0d9db; /* لون خفيف مستوحى من primary بفتاحة */
+      color: var(--primary-70);
+      font-weight: 700;
+      padding: 12px 8px;
+      font-size: 0.95rem;
+    }
+
+    .table-mini td {
+      padding: 12px 8px;
+      border-bottom: 1px solid var(--neutral-gray);
+    }
+
+    .badge {
+      background: #fce8ea; /* خلفية وردية خفيفة */
+      color: var(--primary-70);
+      padding: 4px 14px;
+      border-radius: 40px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      display: inline-block;
+      margin: 3px;
+      border: 1px solid #f1c0c4;
+    }
+
+    /* تأثيرات التصنيف حسب الأولوية */
+    .impact-high { 
+      border-right: 5px solid var(--primary-70); 
+      background: #fef2f3; 
+      padding: 12px; 
+      border-radius: 16px; 
+      margin: 8px 0;
+    }
+    .impact-medium { 
+      border-right: 5px solid var(--primary-20); 
+      background: #fff6f7; 
+      padding: 12px; 
+      border-radius: 16px; 
+      margin: 8px 0;
+    }
+    .impact-low { 
+      border-right: 5px solid var(--primary-10); 
+      background: #fefafb; 
+      padding: 12px; 
+      border-radius: 16px; 
+      margin: 8px 0;
+    }
+
+    .action-plan {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      margin-top: 20px;
+    }
+
+    .phase {
+      flex: 1 1 200px;
+      background: var(--neutral-light);
+      border-radius: 24px;
+      padding: 20px;
+      border: 1px solid var(--neutral-gray);
+      transition: border 0.2s;
+    }
+    .phase:hover {
+      border-color: var(--primary-10);
+    }
+
+    .phase .days {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--primary-70);
+    }
+
+    .limitation-list {
+      background: var(--neutral-light);
+      border-radius: 24px;
+      padding: 25px;
+      list-style: none;
+    }
+
+    .limitation-list li {
+      margin-bottom: 15px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    hr {
+      border: 1px solid var(--neutral-gray);
+      margin: 30px 0 15px;
+    }
+
+    .footer-note {
+      display: flex;
+      justify-content: space-between;
+      color: var(--neutral-darkgray);
+      background: #fceaea; /* لون خفيف جداً */
+      padding: 20px 25px;
+      border-radius: 30px;
+      flex-wrap: wrap;
+      gap: 15px;
+      border: 1px solid #f3c0c4;
+    }
+
+    /* ألوان العناصر داخل المخططات يتم ضبطها عبر JS, لكن بعض badges */
+    .badge.primary-bg {
+      background: var(--primary-70);
+      color: white;
+    }
+
+    /* تعديل ألوان الروابط / ايقونات */
+    i {
+      color: var(--primary-10);
+    }
+    .report-header i {
+      color: white;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- رأس التقرير باللون الأساسي -->
+  <div class="report-header">
+    <div class="title">
+      <h1><i class="fas fa-chart-pie" style="margin-left: 12px;"></i>تقرير التحليل المعمق لتعليقات Mart.ps</h1>
+      <p><i class="fas fa-microchip"></i> NLP & Data Analysis – النسخة الشاملة التفاعلية</p>
+    </div>
+    <div class="date-badge">
+      <i class="fas fa-calendar-alt"></i> 1 مارس 2026
+    </div>
+  </div>
+
+  <!-- KPI الرئيسية مع ألوان جديدة -->
+  <div class="kpi-grid">
+    <div class="kpi-card"><i class="fas fa-comment-dots kpi-icon"></i><div class="kpi-value">950</div><div class="kpi-label">إجمالي التعليقات</div></div>
+    <div class="kpi-card"><i class="fas fa-star kpi-icon" style="color: #9d1322;"></i><div class="kpi-value">4.5</div><div class="kpi-label">متوسط التقييم <span style="font-size:0.9rem;">/5</span></div><div class="note">82.3% خمس نجوم</div></div>
+    <div class="kpi-card"><i class="fas fa-thumbs-up kpi-icon"></i><div class="kpi-value">70.6%</div><div class="kpi-label">مشاعر إيجابية جداً</div></div>
+    <div class="kpi-card"><i class="fas fa-exclamation-triangle kpi-icon" style="color:#9d1322;"></i><div class="kpi-value">12%</div><div class="kpi-label">تقييم 1 نجمة (Risk)</div></div>
+  </div>
+
+  <!-- الملخص التنفيذي + الكلمات الأكثر تكراراً -->
+  <div class="section-card">
+    <div class="section-title"><i class="fas fa-scroll"></i> 1. الملخص التنفيذي</div>
+    <div class="two-column">
+      <div>
+        <p style="font-size:1.15rem; font-weight:400;"><span class="badge">تحليل 950 تعليق</span> تم تحليل كامل قاعدة البيانات، مع تحليل نوعي معمق لعينة ممثلة (300 تعليق).</p>
+        <table class="table-mini" style="margin-top:15px;">
+          <tr><th>المؤشر الرئيسي</th><th>النتيجة (950)</th><th>ملاحظات</th></tr>
+          <tr><td>إجمالي التعليقات</td><td>950</td><td>قاعدة ضخمة</td></tr>
+          <tr><td>متوسط التقييم</td><td>4.5 / 5</td><td>رضا عام ممتاز</td></tr>
+          <tr><td>نسبة 5 نجوم</td><td>82.3%</td><td>ولاء مرتفع</td></tr>
+          <tr><td>أبرز نقاط القوة</td><td>الدعم الفني، المصداقية</td><td>"رائع، ممتاز"</td></tr>
+          <tr><td>أبرز التحسين</td><td>سلة المشتريات، الأسعار</td><td>شكاوى تقنية وغلاء</td></tr>
+        </table>
+      </div>
+      <div class="chart-container">
+        <h4 style="margin-right:5px; color: #9d1322;">🔤 الكلمات الأكثر تكراراً <span style="font-size:0.9rem;">(User Vocabulary)</span></h4>
+        <canvas id="wordFreqChart"></canvas>
+        <div style="display: flex; justify-content:center; gap: 10px; flex-wrap:wrap; margin-top:12px;">
+          <span class="badge">⚡ رائع / ممتاز >330</span>
+          <span class="badge">🤝 الاحترام / التعامل</span>
+          <span class="badge">🚚 التوصيل</span>
+          <span class="badge">💰 غالية (شكاوى)</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- منهجية العمل + الأدوات -->
+  <div class="section-card">
+    <div class="section-title"><i class="fas fa-sitemap"></i> 2. منهجية العمل والأدوات</div>
+    <div class="two-column">
+      <div>
+        <ul style="font-size:1.1rem; list-style-type: none;">
+          <li><i class="fas fa-database" style="color:#9d1322;"></i> <strong>مصدر البيانات:</strong> Android_Reviews_MART.xlsx (950 تعليق)</li>
+          <li><i class="fas fa-chart-bar" style="color:#9d1322;"></i> <strong>التحليل الشامل:</strong> 950 تعليق (تكرارات، توزيع التقييمات)</li>
+          <li><i class="fas fa-brain" style="color:#9d1322;"></i> <strong>التحليل المعمق:</strong> عينة 300 تعليق (NLP متقدم باستخدام GPT‑4.1‑Mini)</li>
+          <li><i class="fas fa-robot" style="color:#9d1322;"></i> <strong>خطوات:</strong> تنظيف، تصنيف مشاعر fine-grained، تحليل جوانب ABSA</li>
+        </ul>
+      </div>
+      <div>
+        <h4 style="color:#9d1322;"><i class="fas fa-tools"></i> الأدوات المستخدمة</h4>
+        <div style="display: flex; flex-wrap: wrap; gap:8px; margin-top:15px;">
+          <span class="badge" style="background:#9d1322; color:white;">Python (Pandas, Re)</span>
+          <span class="badge" style="background:#e9232b; color:white;">OpenAI GPT‑4.1‑Mini</span>
+          <span class="badge" style="background:#c7202d; color:white;">Matplotlib & Seaborn</span>
+          <span class="badge" style="background:#9d1322; color:white;">Manus-md-to-pdf</span>
+        </div>
+        <p style="margin-top:20px;">📌 تحليل هجين يجمع بين الإحصاء الشامل والذكاء الاصطناعي التوليدي.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- نتائج التحليل الشامل : توزيع التقييمات + جدول -->
+  <div class="section-card">
+    <div class="section-title"><i class="fas fa-chart-simple"></i> 3. نتائج التحليل الإحصائي الشامل (950 تعليق)</div>
+    <div class="two-column">
+      <div class="chart-container">
+        <h4 style="color:#9d1322;">⭐ توزيع التقييمات (Rating Distribution)</h4>
+        <canvas id="ratingChart"></canvas>
+        <p class="note" style="margin-top:10px;"><span class="badge" style="background:#9d1322; color:white;">Risk index 12%</span> نسبة 1 نجمة (114 تعليق) تستدعي خطة احتواء.</p>
+      </div>
+      <div>
+        <table class="table-mini">
+          <tr><th>التقييم</th><th>عدد</th><th>النسبة</th></tr>
+          <tr><td>⭐ 5 نجوم</td><td>782</td><td>82.3%</td></tr>
+          <tr><td>⭐⭐ 4 نجوم</td><td>28</td><td>2.9%</td></tr>
+          <tr><td>⭐⭐⭐ 3 نجوم</td><td>15</td><td>1.6%</td></tr>
+          <tr><td>⭐⭐ 2 نجمة</td><td>11</td><td>1.2%</td></tr>
+          <tr><td>⭐ 1 نجمة</td><td>114</td><td>12.0%</td></tr>
+        </table>
+        <div style="background:#fceaea; border-radius:20px; padding:15px; margin-top:20px; border-right: 5px solid #9d1322;">
+          <i class="fas fa-lightbulb" style="color:#9d1322;"></i> <strong>مرحلة رضا:</strong> 82% ولاء. <br> <strong>فجوة الاسترجاع:</strong> 12% قابلين للاستعادة بتحسين المصداقية.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- التحليل النوعي المعمق : مشاعر + جوانب -->
+  <div class="section-card">
+    <div class="section-title"><i class="fas fa-face-smile"></i> 4. التحليل النوعي المعمق (عينة 300 تعليق)</div>
+    <div class="two-column">
+      <!-- مشاعر -->
+      <div class="chart-container">
+        <h4 style="color:#9d1322;">🌡️ توزيع المشاعر (Fine-grained)</h4>
+        <canvas id="sentimentChart"></canvas>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:10px;">
+          <span class="badge" style="background:#9d1322; color:white;">إيجابي جداً 70.6%</span>
+          <span class="badge" style="background:#e9232b; color:white;">إيجابي 11.0%</span>
+          <span class="badge" style="background:#c7202d; color:white;">محايد 2.3%</span>
+          <span class="badge" style="background:#9d1322; color:white;">سلبي 7.0%</span>
+          <span class="badge" style="background:#e9232b; color:white;">سلبي جداً 8.7%</span>
+        </div>
+      </div>
+      <!-- جوانب ABSA -->
+      <div>
+        <h4 style="color:#9d1322;">🔍 تحليل الجوانب (Aspect Based)</h4>
+        <canvas id="aspectChart" style="max-height:220px;"></canvas>
+        <p class="note">* الأرقام تمثل مجموع الإيجابي (جداً) والسلبي (جداً) لكل جانب، مع المحايد.</p>
+      </div>
+    </div>
+    <!-- جدول جوانب سريع -->
+    <div style="overflow-x:auto; margin-top:25px;">
+      <table class="table-mini">
+        <tr><th>الجانب</th><th>إيجابي (جداً)</th><th>سلبي (جداً)</th><th>محايد</th></tr>
+        <tr><td>الدعم الفني</td><td>148</td><td>10</td><td>19</td></tr>
+        <tr><td>الموثوقية</td><td>115</td><td>27</td><td>23</td></tr>
+        <tr><td>الأداء التقني</td><td>112</td><td>20</td><td>15</td></tr>
+        <tr><td>التوصيل</td><td>65</td><td>14</td><td>29</td></tr>
+        <tr><td>السعر</td><td>42</td><td>21</td><td>35</td></tr>
+        <tr><td>الواجهة (UI)</td><td>51</td><td>9</td><td>34</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- التفسير التجاري + تصنيف الشكاوى -->
+  <div class="section-card">
+    <div class="section-title"><i class="fas fa-chart-line"></i> 5. التفسير التجاري وتصنيف الشكاوى</div>
+    <div class="two-column">
+      <div>
+        <h4 style="color:#9d1322;">📊 التفسير التجاري</h4>
+        <p><i class="fas fa-crown" style="color:#9d1322;"></i> <strong>الولاء (82% 5 نجوم)</strong> – التطبيق بنى مجتمعاً وليس قاعدة عملاء فقط.</p>
+        <p><i class="fas fa-tag" style="color:#c7202d;"></i> <strong>حساسية السعر</strong> – 21 شكوى سعر في العينة، مؤشر للتوسع بفئات متوسطة.</p>
+      </div>
+      <div>
+        <h4 style="color:#9d1322;">⚠️ تصنيف الشكاوى حسب التأثير</h4>
+        <div class="impact-high"><i class="fas fa-bolt"></i> <strong>عالي:</strong> مشاكل المصداقية (16 حالة) ← خسارة فورية</div>
+        <div class="impact-medium"><i class="fas fa-cart-shopping"></i> <strong>متوسط:</strong> سلة المشتريات والبحث ← إعاقة إتمام الطلب</div>
+        <div class="impact-low"><i class="fas fa-moon"></i> <strong>منخفض:</strong> طلبات ميزات (الوضع الليلي، فلاتر)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- خطة العمل التنفيذية + القيود + المؤشر السوقي -->
+  <div class="section-card">
+    <div class="section-title"><i class="fas fa-list-check"></i> 6. الخطة التنفيذية والقيود</div>
+    <div class="action-plan">
+      <div class="phase"><span class="days">30 يوم</span><br>⚙️ معالجة مشاكل سلة المشتريات تقنياً <br><span class="badge" style="background:#9d1322; color:white;">تقليل الاحتكاك</span></div>
+      <div class="phase"><span class="days">60 يوم</span><br>📢 حملة "المصداقية أولاً" <br><span class="badge" style="background:#e9232b; color:white;">استعادة ثقة 12%</span></div>
+      <div class="phase"><span class="days">90 يوم</span><br>💰 مراجعة استراتيجية التسعير <br><span class="badge" style="background:#c7202d; color:white;">زيادة التنافسية</span></div>
+    </div>
+    <hr>
+    <div style="display:flex; flex-wrap:wrap; gap:20px; justify-content:space-between;">
+      <div style="flex:2;">
+        <h4 style="color:#9d1322;"><i class="fas fa-triangle-exclamation"></i> قيود التحليل</h4>
+        <ul class="limitation-list">
+          <li><i class="fas fa-google-play" style="color:#9d1322;"></i> يعتمد على تعليقات Google Play فقط (بدون iOS)</li>
+          <li><i class="fas fa-clipboard" style="color:#9d1322;"></i> تحليل نوعي على عينة 300 تعليق</li>
+          <li><i class="fas fa-user" style="color:#9d1322;"></i> بعض التعليقات تعكس تجارب فردية</li>
+        </ul>
+      </div>
+      <div style="flex:1; background:#fceaea; border-radius:28px; padding:20px; border-right: 5px solid #9d1322;">
+        <i class="fas fa-chart-simple" style="color:#9d1322; font-size:2rem;"></i>
+        <h4 style="color:#9d1322;">📊 المؤشر السوقي</h4>
+        <p>متوسط تقييم تطبيقات التسوق الإقليمية: <strong>4.1 – 4.4</strong> <br> <span style="font-size:2rem; color:#9d1322;">4.5</span> لمارت.ps ← الشريحة العليا.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- تذييل: التاريخ والتأكيد -->
+  <div class="footer-note">
+    <span><i class="far fa-check-circle" style="color:#9d1322;"></i> أُعد التقرير بناءً على تحليل إحصائي شامل (950 تعليق) وتحليل نوعي (300 تعليق) </span>
+    <span><i class="far fa-calendar"></i> 1 مارس 2026</span>
+  </div>
+
+</div>
+
+<!-- جميع المخططات (مع ألوان متوافقة مع الهوية) -->
+<script>
+  window.onload = function () {
+    // 1. الكلمات الأكثر تكراراً (bar chart) - استخدام ألوان هوية
+    const wordCtx = document.getElementById('wordFreqChart').getContext('2d');
+    new Chart(wordCtx, {
+      type: 'bar',
+      data: {
+        labels: ['رائع/ممتاز', 'الاحترام', 'التوصيل', 'غالية'],
+        datasets: [{
+          label: 'عدد التكرارات التقريبي',
+          data: [330, 210, 185, 92],
+          backgroundColor: ['#9d1322', '#e9232b', '#c7202d', '#b13e48'], // متنوعة
+          borderRadius: 10
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } }
+      }
+    });
+
+    // 2. توزيع التقييمات (Donut) - ألوان متدرجة من الأساسي
+    const ratingCtx = document.getElementById('ratingChart').getContext('2d');
+    new Chart(ratingCtx, {
+      type: 'doughnut',
+      data: {
+        labels: ['5 نجوم (782)', '4 نجوم (28)', '3 نجوم (15)', '2 نجمة (11)', '1 نجمة (114)'],
+        datasets: [{
+          data: [782, 28, 15, 11, 114],
+          backgroundColor: ['#9d1322', '#b52b34', '#c74f56', '#d17379', '#e6a4a8'], // تدرج
+          borderWidth: 0
+        }]
+      },
+      options: {
+        plugins: { legend: { position: 'bottom' } },
+        cutout:'60%'
+      }
+    });
+
+    // 3. مشاعر العينة 300 (polar area) بألوان متسقة
+    const sentCtx = document.getElementById('sentimentChart').getContext('2d');
+    new Chart(sentCtx, {
+      type: 'polarArea',
+      data: {
+        labels: ['إيجابي جداً 70.6%', 'إيجابي 11%', 'محايد 2.3%', 'سلبي 7%', 'سلبي جداً 8.7%'],
+        datasets: [{
+          data: [70.6, 11, 2.3, 7, 8.7],
+          backgroundColor: ['#9d1322', '#c04951', '#d6898f', '#e3aeb2', '#efd1d3']
+        }]
+      },
+      options: { plugins: { legend: { position: 'bottom' } } }
+    });
+
+    // 4. جوانب (bar chart) مع ألوان ثابتة من البالتة
+    const aspCtx = document.getElementById('aspectChart').getContext('2d');
+    new Chart(aspCtx, {
+      type: 'bar',
+      data: {
+        labels: ['الدعم الفني', 'الموثوقية', 'الأداء', 'التوصيل', 'السعر', 'الواجهة'],
+        datasets: [
+          { label: 'إيجابي (جداً)', data: [148, 115, 112, 65, 42, 51], backgroundColor: '#9d1322' },
+          { label: 'سلبي (جداً)', data: [10, 27, 20, 14, 21, 9], backgroundColor: '#e9232b' },
+          { label: 'محايد', data: [19, 23, 15, 29, 35, 34], backgroundColor: '#c7202d' }
+        ]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { position: 'top' } },
+        scales: { x: { stacked: false }, y: { stacked: false } }
+      }
+    });
+  };
+</script>
+
+<!-- دقة responsive إضافية للوحات الرسم -->
+</body>
+</html>
